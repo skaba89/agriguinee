@@ -1,0 +1,13 @@
+BEGIN;
+CREATE EXTENSION IF NOT EXISTS postgis;
+CREATE SCHEMA IF NOT EXISTS agri;
+CREATE TABLE agri.tenants (id uuid PRIMARY KEY, name text NOT NULL CHECK (length(trim(name))>0));
+CREATE TABLE agri.producers (tenant_id uuid NOT NULL REFERENCES agri.tenants(id), id uuid NOT NULL, name text NOT NULL CHECK(length(trim(name))>0), PRIMARY KEY(tenant_id,id));
+CREATE TABLE agri.farms (tenant_id uuid NOT NULL, id uuid NOT NULL, producer_id uuid NOT NULL, name text NOT NULL, locality text NOT NULL, area_hectares numeric NOT NULL CHECK(area_hectares>0 AND area_hectares<'Infinity'::numeric), PRIMARY KEY(tenant_id,id), FOREIGN KEY(tenant_id,producer_id) REFERENCES agri.producers(tenant_id,id));
+ALTER TABLE agri.producers ENABLE ROW LEVEL SECURITY;
+ALTER TABLE agri.producers FORCE ROW LEVEL SECURITY;
+ALTER TABLE agri.farms ENABLE ROW LEVEL SECURITY;
+ALTER TABLE agri.farms FORCE ROW LEVEL SECURITY;
+CREATE POLICY producer_tenant ON agri.producers USING (tenant_id = nullif(current_setting('app.tenant_id',true),'')::uuid) WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id',true),'')::uuid);
+CREATE POLICY farm_tenant ON agri.farms USING (tenant_id = nullif(current_setting('app.tenant_id',true),'')::uuid) WITH CHECK (tenant_id = nullif(current_setting('app.tenant_id',true),'')::uuid);
+COMMIT;
