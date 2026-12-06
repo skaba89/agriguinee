@@ -1,0 +1,25 @@
+name: CI
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  repository:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: git diff --check HEAD
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Backend checks when available
+        run: |
+          if [ -f backend/requirements.txt ]; then
+            python -m pip install -r backend/requirements.txt pytest
+            cd backend
+            python -m compileall -q app
+            python -m pytest -q
+          else
+            echo 'Backend not implemented yet; runtime qualification unavailable.'
+          fi
