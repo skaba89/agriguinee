@@ -1,0 +1,22 @@
+name: Marketplace storage
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  sql:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          docker run -d --name agri-market-ci -e POSTGRES_PASSWORD=ci-only -e POSTGRES_DB=agri postgis/postgis:16-3.4
+          for i in $(seq 1 60); do
+            if docker exec agri-market-ci pg_isready -h 127.0.0.1 -U postgres -d agri; then break; fi
+            sleep 2
+          done
+          docker exec agri-market-ci pg_isready -h 127.0.0.1 -U postgres -d agri
+          for f in backend/sql/[0-9][0-9][0-9]_*.sql; do
+            docker exec -i agri-market-ci psql -U postgres -d agri -v ON_ERROR_STOP=1 < "$f"
+          done
+          docker exec -i agri-market-ci psql -U postgres -d agri -v ON_ERROR_STOP=1 < backend/integration/marketplace_checks.sql
+      - if: always()
+        run: docker rm -f agri-market-ci || true
