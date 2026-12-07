@@ -1,0 +1,26 @@
+name: SQL migrations
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  migrations:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Apply versioned SQL to fresh database
+        run: |
+          docker run -d --name agri-migration-ci -e POSTGRES_PASSWORD=ci-only -e POSTGRES_DB=agri postgis/postgis:16-3.4
+          for i in $(seq 1 60); do
+            if docker exec agri-migration-ci pg_isready -h 127.0.0.1 -U postgres -d agri; then break; fi
+            sleep 2
+          done
+          docker exec agri-migration-ci pg_isready -h 127.0.0.1 -U postgres -d agri
+          for file in backend/sql/[0-9][0-9][0-9]_*.sql; do
+            echo "Applying $file"
+            docker exec -i agri-migration-ci psql -U postgres -d agri -v ON_ERROR_STOP=1 < "$file"
+          done
+          docker exec -i agri-migration-ci psql -U postgres -d agri -v ON_ERROR_STOP=1 < backend/integration/schema_checks.sql
+      - if: failure()
+        run: docker logs agri-migration-ci || true
+      - if: always()
+        run: docker rm -f agri-migration-ci || true
