@@ -1,0 +1,18 @@
+services:
+  api:
+    build: ./backend
+    environment:
+      AGRI_ENABLE_CONNECTED_API: '1'
+      AGRI_AUTH_DSN: ${AGRI_AUTH_DSN:?Restricted auth DSN required}
+      AGRI_RUNTIME_DSN: ${AGRI_RUNTIME_DSN:?Restricted runtime DSN required}
+    networks: [pilot]
+  web:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile.connected
+    ports:
+      - "127.0.0.1:8082:8080"
+    depends_on: [api]
+    networks: [pilot]
+networks:
+  pilot:
