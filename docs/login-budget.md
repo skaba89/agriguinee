@@ -1,0 +1,2 @@
+# Account abuse control candidate
+The atomic SQL upsert reserves up to five attempts per account/tenant per fixed ten-minute window. The sixth and later attempts are denied. Call in a separately committed transaction before password verification, including failed credentials. This helper is not yet wired to login. Schedule bounded cleanup of old rows and add global/IP limits before public exposure. The deterministic hash is pseudonymous, not anonymous. MFA remains required.
