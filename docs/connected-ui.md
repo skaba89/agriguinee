@@ -1,0 +1,2 @@
+# Private connected pilot
+Serve connected.html, connected.css and connected.js from the same origin as the enabled API (reverse proxy /api/v1). The existing static demo image intentionally does not include these files. Tokens are held in memory only. Use synthetic accounts, restricted network and HTTPS for remote testing. No public login until rate limiting and MFA are qualified. No deployment or browser integration proof yet.
