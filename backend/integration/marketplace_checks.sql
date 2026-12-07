@@ -1,0 +1,10 @@
+BEGIN;
+INSERT INTO agri.tenants(id,name) VALUES ('00000000-0000-0000-0000-000000000091','Market A'),('00000000-0000-0000-0000-000000000092','Market B');
+SET LOCAL ROLE agri_runtime;
+SELECT set_config('app.tenant_id','00000000-0000-0000-0000-000000000091',true);
+INSERT INTO agri.market_observations VALUES ('00000000-0000-0000-0000-000000000091','00000000-0000-0000-0000-000000000093','GN','GNF','Test market','Riz',CURRENT_DATE,5000,'Synthetic CI fixture');
+SELECT set_config('app.tenant_id','00000000-0000-0000-0000-000000000092',true);
+DO $$ BEGIN
+ IF EXISTS(SELECT 1 FROM agri.market_observations) THEN RAISE EXCEPTION 'Cross tenant market observation'; END IF;
+END $$;
+ROLLBACK;
