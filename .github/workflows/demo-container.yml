@@ -11,10 +11,20 @@ jobs:
       - name: Verify static HTTP endpoints
         run: |
           docker run -d --name agri-demo-ci -p 127.0.0.1:8081:8080 agri360-demo
-          curl --retry 15 --retry-connrefused --retry-delay 1 -fsS http://127.0.0.1:8081/healthz | grep -Fx ok
+          ready=false
+          for i in $(seq 1 30); do
+            if curl --connect-timeout 2 --max-time 3 -fsS http://127.0.0.1:8081/healthz | grep -Fx ok; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != true ]; then docker logs agri-demo-ci; exit 1; fi
           curl -fsS http://127.0.0.1:8081/ | grep -F 'AGRI360 AFRICA'
           curl -fsS http://127.0.0.1:8081/premium.html | grep -F 'DÉMONSTRATION'
           curl -fsS http://127.0.0.1:8081/premium.js >/dev/null
           curl -fsSI http://127.0.0.1:8081/ | grep -i 'Content-Security-Policy:'
+      - if: failure()
+        run: docker logs agri-demo-ci || true
       - if: always()
         run: docker rm -f agri-demo-ci || true
