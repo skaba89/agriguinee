@@ -1,0 +1,2 @@
+# Connected API candidate
+Enable only in an isolated environment with AGRI_ENABLE_CONNECTED_API=1 and two separately provisioned restricted database login DSNs (AGRI_AUTH_DSN and AGRI_RUNTIME_DSN). Apply SQL migrations first. Never expose login publicly before TLS, rate limiting, MFA and end-to-end security qualification. API uses bearer tokens, server-derived tenant identity and restricted SQL roles. No secrets in Git. No deployment performed.
