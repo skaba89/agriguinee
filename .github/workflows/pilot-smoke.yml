@@ -1,0 +1,29 @@
+name: Private pilot container
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    env:
+      AGRI_AUTH_DSN: postgresql://unused:unused@invalid/agri
+      AGRI_RUNTIME_DSN: postgresql://unused:unused@invalid/agri
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker compose -f compose.pilot.yaml up -d --build
+      - name: Verify local proxy and private UI
+        run: |
+          ready=false
+          for i in $(seq 1 40); do
+            if curl -fsS --max-time 3 http://127.0.0.1:8082/api/health | grep -F '"status":"ok"'; then ready=true; break; fi
+            sleep 1
+          done
+          test "$ready" = true
+          curl -fsS http://127.0.0.1:8082/ | grep -F 'Espace agricole connecté'
+          curl -fsS http://127.0.0.1:8082/connected.js >/dev/null
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:8082/api/v1/farms)" = 401
+          curl -fsSI http://127.0.0.1:8082/ | grep -i 'Content-Security-Policy:'
+      - if: failure()
+        run: docker compose -f compose.pilot.yaml logs
+      - if: always()
+        run: docker compose -f compose.pilot.yaml down
