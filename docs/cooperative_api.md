@@ -1,0 +1,1 @@
+Router implemented and tested independently. Register in opt-in main.py integration after both module PRs merge. No public exposure or real transaction workflow.
