@@ -1,0 +1,30 @@
+name: Demo container
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -f frontend/Dockerfile.demo -t agri360-demo frontend
+      - name: Verify static HTTP endpoints
+        run: |
+          docker run -d --name agri-demo-ci -p 127.0.0.1:8081:8080 agri360-demo
+          ready=false
+          for i in $(seq 1 30); do
+            if curl --connect-timeout 2 --max-time 3 -fsS http://127.0.0.1:8081/healthz | grep -Fx ok; then
+              ready=true
+              break
+            fi
+            sleep 1
+          done
+          if [ "$ready" != true ]; then docker logs agri-demo-ci; exit 1; fi
+          curl -fsS http://127.0.0.1:8081/ | grep -F 'AGRI360 AFRICA'
+          curl -fsS http://127.0.0.1:8081/premium.html | grep -F 'DÉMONSTRATION'
+          curl -fsS http://127.0.0.1:8081/premium.js >/dev/null
+          curl -fsSI http://127.0.0.1:8081/ | grep -i 'Content-Security-Policy:'
+      - if: failure()
+        run: docker logs agri-demo-ci || true
+      - if: always()
+        run: docker rm -f agri-demo-ci || true
