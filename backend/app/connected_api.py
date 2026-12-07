@@ -5,6 +5,7 @@ from fastapi.security import HTTPBearer,HTTPAuthorizationCredentials
 from pydantic import BaseModel,ConfigDict,Field
 from app.connections import connection
 from app.login_service import authenticate
+from app.login_budget import reserve_attempt
 from app.session_repository import resolve_session,revoke_session
 from app.db import tenant_transaction
 from app.authorization import permits
@@ -38,6 +39,11 @@ def member(value:str=Depends(token)):
 @router.post("/auth/login")
 def login(payload:Login,response:Response):
     response.headers["Cache-Control"]="no-store"
+    with connection("auth") as conn:
+        with conn.cursor() as c:
+            allowed=reserve_attempt(c,payload.tenant_id,payload.email)
+    if not allowed:
+        raise HTTPException(429,"Too many login attempts",headers={"Retry-After":"600","Cache-Control":"no-store"})
     with connection("auth") as conn:
         with conn.cursor() as c:
             s=authenticate(c,payload.email,payload.password,payload.tenant_id,datetime.now(timezone.utc))
