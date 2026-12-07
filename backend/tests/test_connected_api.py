@@ -1,5 +1,8 @@
 from fastapi.testclient import TestClient
-from app.main import app
+from fastapi import FastAPI
+from app.connected_api import router
+app=FastAPI()
+app.include_router(router)
 from app.connected_api import member
 from app.authorization import Membership,Role
 from uuid import uuid4
