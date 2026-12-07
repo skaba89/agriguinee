@@ -13,3 +13,6 @@ if os.environ.get("AGRI_ENABLE_CONNECTED_API") == "1":
 
     from app.harvest_api import router as harvest_router
     app.include_router(harvest_router)
+
+    from app.plot_api import router as plot_router
+    app.include_router(plot_router)
