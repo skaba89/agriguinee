@@ -1,0 +1,2 @@
+# Identity storage
+Apply 002_identity.sql after 001_schema.sql on an isolated database. Tables are private by default and must not be granted to the ordinary tenant CRUD role. A separate restricted authentication service must resolve membership from credentials, check active user/membership and expiry/revocation on every session lookup. Store only digests, never raw tokens. No login API, role provisioning, MFA or production authorization yet.
