@@ -4,6 +4,9 @@ permissions:
   contents: read
 jobs:
   e2e:
+    strategy:
+      matrix:
+        suite: [api_e2e, production_e2e]
     runs-on: ubuntu-24.04
     env:
       AGRI_ENABLE_CONNECTED_API: '1'
@@ -26,7 +29,7 @@ jobs:
           for f in backend/sql/[0-9][0-9][0-9]_*.sql; do
             docker exec -i agri-api-ci psql -U postgres -d agri -v ON_ERROR_STOP=1 < "$f"
           done
-      - run: python -m integration.api_e2e
+      - run: python -m integration.${{ matrix.suite }}
         working-directory: backend
       - if: failure()
         run: docker logs agri-api-ci || true
