@@ -1,0 +1,36 @@
+name: Consolidated recovery gate
+on:
+  workflow_dispatch:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  qualification:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r backend/requirements.txt pytest
+      - run: python -m pytest -q
+        working-directory: backend
+      - name: Full database migrations
+        run: |
+          docker run -d --name agri-recovery -e POSTGRES_PASSWORD=ci-only -e POSTGRES_DB=agri postgis/postgis:16-3.4
+          for i in $(seq 1 60); do
+            if docker exec agri-recovery pg_isready -h 127.0.0.1 -U postgres -d agri; then break; fi
+            sleep 2
+          done
+          docker exec agri-recovery pg_isready -h 127.0.0.1 -U postgres -d agri
+          for f in backend/sql/[0-9][0-9][0-9]_*.sql; do
+            docker exec -i agri-recovery psql -U postgres -d agri -v ON_ERROR_STOP=1 < "$f"
+          done
+          for f in schema_checks.sql runtime_roles.sql cooperative_checks.sql marketplace_checks.sql; do
+            docker exec -i agri-recovery psql -U postgres -d agri -v ON_ERROR_STOP=1 < "backend/integration/$f"
+          done
+      - if: failure()
+        run: docker logs agri-recovery || true
+      - if: always()
+        run: docker rm -f agri-recovery || true
