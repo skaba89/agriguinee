@@ -16,3 +16,8 @@ if os.environ.get("AGRI_ENABLE_CONNECTED_API") == "1":
 
     from app.plot_api import router as plot_router
     app.include_router(plot_router)
+
+    from app.cooperative_api import router as cooperative_router
+    app.include_router(cooperative_router)
+    from app.market_api import router as market_router
+    app.include_router(market_router)
