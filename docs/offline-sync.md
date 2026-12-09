@@ -1,0 +1,2 @@
+# Offline synchronization candidate
+Only producer creation is supported. A receipt and its producer are committed atomically in the same tenant transaction. The operation key is scoped to tenant and user. Replay of a changed normalized payload is rejected. Requires a real concurrency test and an authenticated endpoint before use. Browser IndexedDB, encryption, retry queue, logout cleanup and farm/harvest synchronization are not implemented. Do not store sensitive field data on shared devices until device security is qualified.
