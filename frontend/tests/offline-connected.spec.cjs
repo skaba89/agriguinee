@@ -8,6 +8,7 @@ test("offline capture and real replay after reconnect",async({page,context})=>{
  await expect(page.locator("#offline-panel")).toBeVisible();
  await context.setOffline(true);
  await page.locator("#offline-producer [name=name]").fill("Producteur hors connexion CI");
+ await page.locator("#offline-producer input[type=checkbox]").check();
  await page.locator("#offline-producer button").click();
  await expect(page.locator("#offline-message")).toContainText("Opération locale enregistrée");
  await context.setOffline(false);
