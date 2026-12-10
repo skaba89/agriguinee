@@ -27,3 +27,6 @@ if os.environ.get("AGRI_ENABLE_CONNECTED_API") == "1":
 
     from app.trace_api import router as trace_router
     app.include_router(trace_router)
+
+    from app.indicator_api import router as indicator_router
+    app.include_router(indicator_router)
