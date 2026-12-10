@@ -1,0 +1,23 @@
+name: Offline browser persistence
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save --package-lock=false @playwright/test@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: |
+          python3 -m http.server 8083 --bind 127.0.0.1 --directory frontend > /tmp/agri-offline.log 2>&1 &
+          for i in $(seq 1 20); do
+            if curl -fsS http://127.0.0.1:8083/offline-queue.js >/dev/null; then break; fi
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:8083/offline-queue.js >/dev/null
+          npx playwright test frontend/tests/offline-queue.spec.cjs --workers=1
