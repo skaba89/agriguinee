@@ -43,7 +43,7 @@ jobs:
           test "$ready" = true
       - run: npm install --no-save --package-lock=false @playwright/test@1.56.1
       - run: npx playwright install --with-deps chromium
-      - run: npx playwright test frontend/tests/connected.spec.cjs --workers=1
+      - run: npx playwright test frontend/tests/connected.spec.cjs frontend/tests/business-connected.spec.cjs --workers=1
       - if: failure()
         run: |
           docker logs api || true
