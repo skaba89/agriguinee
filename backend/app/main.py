@@ -24,3 +24,6 @@ if os.environ.get("AGRI_ENABLE_CONNECTED_API") == "1":
 
     from app.offline_api import router as offline_router
     app.include_router(offline_router)
+
+    from app.trace_api import router as trace_router
+    app.include_router(trace_router)
