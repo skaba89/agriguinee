@@ -21,3 +21,6 @@ if os.environ.get("AGRI_ENABLE_CONNECTED_API") == "1":
     app.include_router(cooperative_router)
     from app.market_api import router as market_router
     app.include_router(market_router)
+
+    from app.offline_api import router as offline_router
+    app.include_router(offline_router)
