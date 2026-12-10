@@ -1,0 +1,2 @@
+# TOTP foundation
+RFC 6238 compatible six-digit SHA-1 TOTP with 30-second steps and one-step clock tolerance. Verification returns the accepted counter; caller must persist it atomically under a row lock before issuing a session. No enrollment, encrypted secret storage, recovery codes, mandatory MFA or login integration yet. Existing password login is unchanged. Do not claim MFA enabled until full enrollment and challenge flow is qualified.
