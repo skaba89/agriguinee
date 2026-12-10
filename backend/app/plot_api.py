@@ -33,3 +33,8 @@ def add_plot(payload:PlotCreate,m=Depends(member)):
                 return {"id":create_plot(c,m.tenant_id,payload.farm_id,payload.name,payload.geometry)}
     except (ValueError,ForeignKeyViolation,DataError,InternalError):
         raise HTTPException(422,"Invalid plot or geometry") from None
+
+from app.plot_metrics import plot_metrics
+@router.get("/plots/{plot_id}/metrics")
+def metrics(plot_id:UUID,m=Depends(member)):
+    return plot_metrics(m,plot_id)
