@@ -33,3 +33,6 @@ if os.environ.get("AGRI_ENABLE_CONNECTED_API") == "1":
 
     from app.weather_api import router as weather_router
     app.include_router(weather_router)
+
+    from app.readiness import router as readiness_router
+    app.include_router(readiness_router)
