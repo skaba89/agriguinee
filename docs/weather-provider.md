@@ -1,0 +1,2 @@
+# Weather provider candidate
+Fixed external endpoint, explicit coordinates, bounded request timeout and schema validation. Tests use synthetic provider responses, not a live service. Not exposed as an API or scheduled job. Review provider terms for commercial licensing, privacy, quotas, attribution and availability before rollout. Cache, staleness display and fallback must be qualified. Current conditions are model-based and not a local field sensor measurement. Never automate pesticide or irrigation decisions solely from this source.
