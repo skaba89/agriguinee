@@ -6,7 +6,7 @@ jobs:
   e2e:
     strategy:
       matrix:
-        suite: [api_e2e, production_e2e]
+        suite: [api_e2e, production_e2e, market_e2e]
     runs-on: ubuntu-24.04
     env:
       AGRI_ENABLE_CONNECTED_API: '1'
