@@ -1,0 +1,50 @@
+name: Isolated backup restore
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  restore:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore synthetic database into isolated target
+        run: |
+          set -euo pipefail
+          for name in agri-restore-source agri-restore-target; do
+            docker run -d --name "$name" -e POSTGRES_PASSWORD=ci-only -e POSTGRES_DB=agri postgis/postgis:16-3.4
+            for i in $(seq 1 60); do
+              if docker exec "$name" pg_isready -h 127.0.0.1 -U postgres -d agri; then break; fi
+              sleep 2
+            done
+            docker exec "$name" pg_isready -h 127.0.0.1 -U postgres -d agri
+          done
+          for f in backend/sql/[0-9][0-9][0-9]_*.sql; do
+            docker exec -i agri-restore-source psql -U postgres -d agri -v ON_ERROR_STOP=1 < "$f"
+          done
+          docker exec agri-restore-source psql -U postgres -d agri -v ON_ERROR_STOP=1 -c "INSERT INTO agri.tenants VALUES ('00000000-0000-0000-0000-000000000071','Restore fixture'); INSERT INTO agri.producers(tenant_id,id,name) VALUES ('00000000-0000-0000-0000-000000000071','00000000-0000-0000-0000-000000000072','Synthetic producer');"
+          docker exec agri-restore-source pg_dumpall -U postgres --roles-only > roles.sql
+          docker exec agri-restore-source pg_dump -U postgres -d agri -Fc > agri.dump
+          test -s agri.dump
+          sha256sum agri.dump > agri.dump.sha256
+          sha256sum -c agri.dump.sha256
+          docker exec agri-restore-target psql -U postgres -d agri -v ON_ERROR_STOP=1 -c "CREATE ROLE agri_auth NOLOGIN NOSUPERUSER NOBYPASSRLS; CREATE ROLE agri_runtime NOLOGIN NOSUPERUSER NOBYPASSRLS;"
+          # Use template0: the default PostGIS database already contains tiger and extension schemas.
+          docker exec agri-restore-target createdb -U postgres -T template0 agri_restored
+          start=$(date +%s)
+          docker exec -i agri-restore-target pg_restore -U postgres -d agri_restored --exit-on-error < agri.dump
+          echo "Restore seconds: $(( $(date +%s) - start ))"
+          for name in agri-restore-source agri-restore-target; do
+            db=agri
+            if [ "$name" = agri-restore-target ]; then db=agri_restored; fi
+            docker exec "$name" psql -U postgres -d "$db" -At -c "SELECT tenant_id,id,name FROM agri.producers ORDER BY tenant_id,id" > "$name.rows"
+          done
+          diff -u agri-restore-source.rows agri-restore-target.rows
+          test "$(wc -l < agri-restore-target.rows)" = 1
+          for f in schema_checks.sql runtime_roles.sql; do
+            docker exec -i agri-restore-target psql -U postgres -d agri_restored -v ON_ERROR_STOP=1 < "backend/integration/$f"
+          done
+      - if: always()
+        run: |
+          docker rm -f agri-restore-source agri-restore-target || true
+          rm -f roles.sql agri.dump agri.dump.sha256 agri-restore-*.rows
