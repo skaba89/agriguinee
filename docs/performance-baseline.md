@@ -1,0 +1,2 @@
+# Performance baseline
+120 authenticated read requests, 8 concurrent workers, disposable PostGIS and in-process ASGI TestClient. Measure p50, p95 and throughput. The 5-second p95 ceiling is a generous CI regression guard, not a production SLA. Empty synthetic tenant, no network/TLS/load-balancer or large dataset qualification. Future tests must cover realistic volume, HTTP traffic, writes and resource saturation.
