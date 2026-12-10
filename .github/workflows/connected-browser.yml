@@ -1,0 +1,55 @@
+name: Connected browser integration
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      AGRI_ADMIN_DSN: postgresql://postgres:ci-only@127.0.0.1:55432/agri
+      AGRI_AUTH_DSN: postgresql://ci_auth:ci-auth-only@agri-browser-db:5432/agri
+      AGRI_RUNTIME_DSN: postgresql://ci_runtime:ci-runtime-only@agri-browser-db:5432/agri
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: pip install -r backend/requirements.txt
+      - run: |
+          docker network create agri-browser-net
+          docker run -d --name agri-browser-db --network agri-browser-net -p 127.0.0.1:55432:5432 -e POSTGRES_PASSWORD=ci-only -e POSTGRES_DB=agri postgis/postgis:16-3.4
+          for i in $(seq 1 60); do
+            if docker exec agri-browser-db pg_isready -h 127.0.0.1 -U postgres -d agri; then break; fi
+            sleep 2
+          done
+          docker exec agri-browser-db pg_isready -h 127.0.0.1 -U postgres -d agri
+          for f in backend/sql/[0-9][0-9][0-9]_*.sql; do
+            docker exec -i agri-browser-db psql -U postgres -d agri -v ON_ERROR_STOP=1 < "$f"
+          done
+          (cd backend && python -m integration.browser_seed)
+          docker build -t agri-browser-api backend
+          docker run -d --name api --network agri-browser-net -e AGRI_ENABLE_CONNECTED_API=1 -e AGRI_AUTH_DSN -e AGRI_RUNTIME_DSN agri-browser-api
+          docker build -f frontend/Dockerfile.connected -t agri-browser-web frontend
+          docker run -d --name agri-browser-web --network agri-browser-net -p 127.0.0.1:8082:8080 agri-browser-web
+          ready=false
+          for i in $(seq 1 40); do
+            if curl -fsS --max-time 3 http://127.0.0.1:8082/api/health | grep -F '"status":"ok"'; then ready=true; break; fi
+            sleep 1
+          done
+          test "$ready" = true
+      - run: npm install --no-save --package-lock=false @playwright/test@1.56.1
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test frontend/tests/connected.spec.cjs --workers=1
+      - if: failure()
+        run: |
+          docker logs api || true
+          docker logs agri-browser-web || true
+          docker logs agri-browser-db || true
+      - if: always()
+        run: |
+          docker rm -f agri-browser-web api agri-browser-db || true
+          docker network rm agri-browser-net || true
