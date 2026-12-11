@@ -1,0 +1,2 @@
+# MFA state foundation
+Stores opaque encrypted secret bytes, key version and monotonic consumed counter. The auth role may advance only the counter via UPDATE; runtime has no access. The caller must implement authenticated encryption with externally managed keys, enrollment, recovery and atomic session issuance. This migration does not enable MFA, and no secret encryption implementation or enrollment endpoint is included. Real concurrent database verification is still required.
