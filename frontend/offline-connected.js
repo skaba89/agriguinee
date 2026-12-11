@@ -18,6 +18,9 @@ function offlineClear(){
 async function offlineAction(fn){
   if(offlineBusy)return;
   offlineBusy=true;
+  const controls=[...$("offline-panel").querySelectorAll("button")];
+  for(const control of controls)control.disabled=true;
+  $("offline-panel").setAttribute("aria-busy","true");
   const active=token,scope=offlineScope;
   try{
     if(!active||!scope)throw Error("Session requise.");
@@ -26,7 +29,11 @@ async function offlineAction(fn){
     if(token!==active||offlineScope!==scope)return;
     await fn(q,scope,active);
   }catch(e){if(token===active)$("offline-message").textContent=e.message;}
-  finally{offlineBusy=false;}
+  finally{
+    offlineBusy=false;
+    for(const control of controls)control.disabled=false;
+    $("offline-panel").setAttribute("aria-busy","false");
+  }
 }
 $("offline-producer").addEventListener("submit",e=>{
   e.preventDefault();
@@ -49,7 +56,12 @@ $("offline-send").addEventListener("click",()=>offlineAction(async(q,scope,activ
     await q.removeAcknowledged(scope,operation.operation_id);
     count++;
   }
-  if(token===active){$("offline-message").textContent=count+" opération(s) synchronisée(s).";await refresh();await refreshBusiness();}
+  if(token===active){
+    $("offline-message").textContent=count+" opération(s) acquittée(s). Actualisation en cours.";
+    try{await refresh();await refreshBusiness();}
+    catch(e){if(token===active)$("offline-message").textContent=count+" opération(s) synchronisée(s). Actualisation non confirmée.";return;}
+    if(token===active)$("offline-message").textContent=count+" opération(s) synchronisée(s).";
+  }
 }));
 $("offline-discard").addEventListener("click",()=>offlineAction(async(q,scope,active)=>{
   if(!window.confirm("Supprimer les opérations locales non synchronisées ?"))return;
