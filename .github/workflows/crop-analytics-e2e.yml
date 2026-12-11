@@ -1,0 +1,37 @@
+name: Crop analytics integration
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  e2e:
+    strategy:
+      matrix:
+        suite: [crop_analytics_e2e]
+    runs-on: ubuntu-24.04
+    env:
+      AGRI_ENABLE_CONNECTED_API: '1'
+      AGRI_ADMIN_DSN: postgresql://postgres:ci-only@127.0.0.1:55432/agri
+      AGRI_AUTH_DSN: postgresql://ci_auth:ci-auth-only@127.0.0.1:55432/agri
+      AGRI_RUNTIME_DSN: postgresql://ci_runtime:ci-runtime-only@127.0.0.1:55432/agri
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install -r backend/requirements.txt
+      - run: |
+          docker run -d --name agri-api-ci -p 127.0.0.1:55432:5432 -e POSTGRES_PASSWORD=ci-only -e POSTGRES_DB=agri postgis/postgis:16-3.4
+          for i in $(seq 1 60); do
+            if docker exec agri-api-ci pg_isready -h 127.0.0.1 -U postgres -d agri; then break; fi
+            sleep 2
+          done
+          docker exec agri-api-ci pg_isready -h 127.0.0.1 -U postgres -d agri
+          for f in backend/sql/[0-9][0-9][0-9]_*.sql; do
+            docker exec -i agri-api-ci psql -U postgres -d agri -v ON_ERROR_STOP=1 < "$f"
+          done
+      - run: python -m integration.${{ matrix.suite }}
+        working-directory: backend
+      - if: failure()
+        run: docker logs agri-api-ci || true
+      - if: always()
+        run: docker rm -f agri-api-ci || true
