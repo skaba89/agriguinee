@@ -36,3 +36,6 @@ if os.environ.get("AGRI_ENABLE_CONNECTED_API") == "1":
 
     from app.readiness import router as readiness_router
     app.include_router(readiness_router)
+
+    from app.crop_analytics import router as crop_router
+    app.include_router(crop_router)
