@@ -1,14 +1,16 @@
 "use strict";
-let offlineScope=null,offlineBusy=false;
+let offlineScope=null,offlineBusy=false,offlineQueue=null;
 async function offlineIdentity(){
   const active=token;
-  const me=await api("/auth/me");
+  const [me,queue]=await Promise.all([api("/auth/me"),import("/offline-queue.js")]);
   if(!active||token!==active)throw Error("Session modifiée.");
+  offlineQueue=queue;
   offlineScope={tenant_id:me.tenant_id,user_id:me.user_id};
   $("offline-panel").hidden=me.role==="viewer";
 }
 function offlineClear(){
   offlineScope=null;
+  offlineQueue=null;
   $("offline-panel").hidden=true;
   $("offline-producer").reset();
   $("offline-message").textContent="";
@@ -19,7 +21,8 @@ async function offlineAction(fn){
   const active=token,scope=offlineScope;
   try{
     if(!active||!scope)throw Error("Session requise.");
-    const q=await import("/offline-queue.js");
+    const q=offlineQueue;
+    if(!q)throw Error("Module hors connexion non initialisé.");
     if(token!==active||offlineScope!==scope)return;
     await fn(q,scope,active);
   }catch(e){if(token===active)$("offline-message").textContent=e.message;}
